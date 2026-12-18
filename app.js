@@ -367,6 +367,7 @@ function render() {
   $('#t-phase').textContent = T.done ? 'Finished!' : (T.started || T.running ? p.label : 'Ready: ' + p.label);
   const c = Math.ceil(remSec);
   $('#t-count').textContent = T.done ? '0' : (c >= 60 ? fmt(c) : String(c));
+  $('#t-count').classList.toggle('long', !T.done && c >= 60);
 
   let meta = '';
   if (!T.done && p.round) {
