@@ -14,6 +14,8 @@
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body, button, input, .wheel { touch-action: manipulation; }
+button { -webkit-user-select: none; user-select: none; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior: none; }
 .hidden { display: none !important; }
@@ -50,7 +52,8 @@ input { font: inherit; color: var(--text); background: transparent; border: 0; o
 
 .stepper { display: flex; align-items: center; gap: 6px; }
 .stepper button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #262c34; color: var(--text); font-size: 20px; line-height: 1; }
-.stepper input { width: 64px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.stepper .tval { font: inherit; font-size: 17px; color: var(--text); background: #262c34; border: 1px solid var(--line); border-radius: 10px; height: 36px; padding: 0 8px; }
+.stepper input, .stepper .tval { width: 72px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .interval { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
 .interval .ihead { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
@@ -97,3 +100,18 @@ input { font: inherit; color: var(--text); background: transparent; border: 0; o
   .phases { grid-row: 2; grid-column: 2; max-height: none; }
   .controls { grid-column: 1 / -1; }
 }
+
+/* wheel picker */
+.sheet { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: flex-end; }
+.sheet-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+.sheet-panel { position: relative; background: var(--card); border-radius: 18px 18px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); }
+.sheet-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 10px; }
+.wheels { position: relative; display: flex; justify-content: center; gap: 8px; height: 220px; }
+.wheel-col { display: flex; align-items: center; gap: 6px; }
+.wheel { height: 220px; width: 84px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 35%, #000 65%, transparent); }
+.wheel::-webkit-scrollbar { display: none; }
+.wheel div { height: 44px; line-height: 44px; text-align: center; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; scroll-snap-align: center; }
+.wheel .pad { scroll-snap-align: none; }
+.wheel-unit { color: var(--muted); width: 32px; }
+.wheel-highlight { position: absolute; left: 10%; right: 10%; top: 88px; height: 44px; border-radius: 10px; background: rgba(255,255,255,.08); pointer-events: none; }

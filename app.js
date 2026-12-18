@@ -132,27 +132,72 @@ function renderList() {
 /* ---------- Editor ---------- */
 let draft = null;
 
-function timeStepper(get, set, step = 5) {
+/* Press-and-hold repeat for +/- buttons (no double-tap zoom, speeds up while held). */
+function holdRepeat(btn, fn) {
+  let t = null, n = 0;
+  const stop = () => { clearTimeout(t); t = null; };
+  const go = () => { fn(); n++; t = setTimeout(go, n < 5 ? 250 : 80); };
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); n = 0; stop(); go(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+function timeStepper(get, set, step = 5, title = 'Time') {
   const wrap = el('div', 'stepper');
   const minus = el('button', null, '−'); minus.type = 'button';
   const plus = el('button', null, '+'); plus.type = 'button';
-  const input = el('input'); input.inputMode = 'numeric'; input.value = fmt(get());
-  const apply = (v) => { set(clampInt(v, 0, 5999)); input.value = fmt(get()); updateTotal(); };
-  minus.addEventListener('click', () => apply(get() - step));
-  plus.addEventListener('click', () => apply(get() + step));
-  input.addEventListener('focus', () => input.select());
-  input.addEventListener('change', () => apply(parseTime(input.value)));
-  wrap.append(minus, input, plus);
+  const val = el('button', 'tval', fmt(get())); val.type = 'button';
+  const apply = (v) => { set(clampInt(v, 0, 5999)); val.textContent = fmt(get()); updateTotal(); };
+  holdRepeat(minus, () => apply(get() - step));
+  holdRepeat(plus, () => apply(get() + step));
+  val.addEventListener('click', () => openWheel(get(), title, apply));
+  wrap.append(minus, val, plus);
   return wrap;
 }
+
+/* ---------- Wheel picker ---------- */
+const ITEM_H = 44;
+function fillWheel(box, max) {
+  box.replaceChildren();
+  box.append(el('div', 'pad'), el('div', 'pad'));
+  for (let i = 0; i <= max; i++) box.append(el('div', null, String(i).padStart(2, '0')));
+  box.append(el('div', 'pad'), el('div', 'pad'));
+}
+const wheelValue = (box, max) => clampInt(box.scrollTop / ITEM_H, 0, max);
+let wheelCb = null;
+function openWheel(sec, title, cb) {
+  if (document.activeElement) document.activeElement.blur();
+  const wm = $('#wheel-min'), ws = $('#wheel-sec');
+  if (!wm.children.length) { fillWheel(wm, 99); fillWheel(ws, 59); }
+  $('#wheel-title').textContent = title;
+  wheelCb = cb;
+  $('#wheel-sheet').classList.remove('hidden');
+  wm.scrollTop = Math.floor(sec / 60) * ITEM_H;
+  ws.scrollTop = (sec % 60) * ITEM_H;
+}
+function closeWheel(save) {
+  if (save && wheelCb) wheelCb(wheelValue($('#wheel-min'), 99) * 60 + wheelValue($('#wheel-sec'), 59));
+  wheelCb = null;
+  $('#wheel-sheet').classList.add('hidden');
+}
+$('#wheel-done').addEventListener('click', () => closeWheel(true));
+$('#wheel-cancel').addEventListener('click', () => closeWheel(false));
+document.querySelector('#wheel-sheet .sheet-backdrop').addEventListener('click', () => closeWheel(false));
+// Tap a number in a wheel to jump to it.
+['#wheel-min', '#wheel-sec'].forEach((id) => $(id).addEventListener('click', (e) => {
+  const items = [...e.currentTarget.children];
+  const i = items.indexOf(e.target) - 2;
+  if (i >= 0 && !e.target.classList.contains('pad')) e.currentTarget.scrollTo({ top: i * ITEM_H, behavior: 'smooth' });
+}));
+
 function countStepper(get, set) {
   const wrap = el('div', 'stepper');
   const minus = el('button', null, '−'); minus.type = 'button';
   const plus = el('button', null, '+'); plus.type = 'button';
   const input = el('input'); input.inputMode = 'numeric'; input.value = get();
   const apply = (v) => { set(clampInt(v, 1, 99)); input.value = get(); updateTotal(); };
-  minus.addEventListener('click', () => apply(get() - 1));
-  plus.addEventListener('click', () => apply(get() + 1));
+  holdRepeat(minus, () => apply(get() - 1));
+  holdRepeat(plus, () => apply(get() + 1));
   input.addEventListener('focus', () => input.select());
   input.addEventListener('change', () => apply(parseInt(input.value, 10) || 1));
   wrap.append(minus, input, plus);
@@ -175,8 +220,8 @@ function renderIntervals() {
     btn('↓', 'Move down', () => { [draft.intervals[i + 1], draft.intervals[i]] = [draft.intervals[i], draft.intervals[i + 1]]; renderIntervals(); }, i === draft.intervals.length - 1);
     btn('✕', 'Remove', () => { draft.intervals.splice(i, 1); renderIntervals(); }, draft.intervals.length === 1);
     card.append(head);
-    const r1 = el('div', 'irow'); r1.append(el('span', null, 'Work'), timeStepper(() => iv.work, (v) => { iv.work = v; }));
-    const r2 = el('div', 'irow'); r2.append(el('span', null, 'Rest'), timeStepper(() => iv.rest, (v) => { iv.rest = v; }));
+    const r1 = el('div', 'irow'); r1.append(el('span', null, 'Work'), timeStepper(() => iv.work, (v) => { iv.work = v; }, 5, 'Work time'));
+    const r2 = el('div', 'irow'); r2.append(el('span', null, 'Rest'), timeStepper(() => iv.rest, (v) => { iv.rest = v; }, 5, 'Rest time'));
     card.append(r1, r2);
     box.append(card);
   });
@@ -194,7 +239,8 @@ function openEditor(id) {
   $('#f-skiplast').checked = !!draft.skipLast;
   document.querySelectorAll('#edit-form .time').forEach((d) => {
     const f = d.dataset.field;
-    d.replaceChildren(timeStepper(() => draft[f], (v) => { draft[f] = v; }, f === 'warmup' || f === 'cooldown' ? 30 : 5));
+    const label = d.parentElement.querySelector('span').textContent;
+    d.replaceChildren(timeStepper(() => draft[f], (v) => { draft[f] = v; }, f === 'warmup' || f === 'cooldown' ? 30 : 5, label));
   });
   document.querySelectorAll('#edit-form .count').forEach((d) => {
     const f = d.dataset.field;

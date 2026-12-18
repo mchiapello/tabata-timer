@@ -85,6 +85,23 @@
     </div>
   </section>
 
+  <!-- TIME WHEEL PICKER -->
+  <div id="wheel-sheet" class="sheet hidden" aria-modal="true" role="dialog">
+    <div class="sheet-backdrop"></div>
+    <div class="sheet-panel">
+      <div class="sheet-bar">
+        <button type="button" id="wheel-cancel" class="btn small ghost">Cancel</button>
+        <strong id="wheel-title">Time</strong>
+        <button type="button" id="wheel-done" class="btn small">Done</button>
+      </div>
+      <div class="wheels">
+        <div class="wheel-col"><div class="wheel" id="wheel-min"></div><span class="wheel-unit">min</span></div>
+        <div class="wheel-col"><div class="wheel" id="wheel-sec"></div><span class="wheel-unit">sec</span></div>
+        <div class="wheel-highlight"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
