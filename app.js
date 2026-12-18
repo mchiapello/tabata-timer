@@ -1,6 +1,7 @@
 'use strict';
 
 /* ================= Storage ================= */
+const APP_VERSION = '6';
 const STORE_KEY = 'tabata.workouts.v1';
 const SOUND_KEY = 'tabata.sound.v1';
 
@@ -278,13 +279,19 @@ $('#btn-save').addEventListener('click', () => {
   }, 0);
 });
 $('#btn-new').addEventListener('click', () => openEditor(null));
+$('#btn-test-sound').addEventListener('click', () => { initAudio(); const was = soundOn; soundOn = true; sounds.tick(); setTimeout(() => { sounds.work(); soundOn = was; }, 400); });
 
 /* ================= Sound ================= */
 let actx = null;
+// 'ambient' mixes the beeps with other apps' audio (e.g. a music app) instead of
+// interrupting it. It must be set before any audio is created. Note: ambient audio
+// is muted when the iPhone is in Silent mode.
+function setAudioSession() {
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'ambient') navigator.audioSession.type = 'ambient'; } catch (e) { /* ignore */ }
+}
+setAudioSession();
 function initAudio() {
-  // 'ambient' mixes the beeps with other apps' audio (e.g. a music app) instead of
-  // stopping it or being silenced by it. Note: ambient audio follows the ring/silent switch.
-  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* ignore */ }
+  setAudioSession();
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state === 'suspended') actx.resume();
   // Tiny silent buffer unlocks audio on iOS.
@@ -476,4 +483,5 @@ $('#btn-stop').addEventListener('click', () => {
 /* ================= Boot ================= */
 renderList();
 show('view-list');
+$('#app-version').textContent = 'Version ' + APP_VERSION + (navigator.audioSession ? '' : ' · audio mixing not supported on this iOS');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
