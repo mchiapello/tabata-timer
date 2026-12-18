@@ -53,6 +53,7 @@ input { font: inherit; color: var(--text); background: transparent; border: 0; o
 .stepper { display: flex; align-items: center; gap: 6px; }
 .stepper button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: #262c34; color: var(--text); font-size: 20px; line-height: 1; }
 .stepper .tval { font: inherit; font-size: 17px; color: var(--text); background: #262c34; border: 1px solid var(--line); border-radius: 10px; height: 36px; padding: 0 8px; }
+.stepper .tval.cval { width: 56px; }
 .stepper input, .stepper .tval { width: 72px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .interval { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
@@ -113,5 +114,6 @@ input { font: inherit; color: var(--text); background: transparent; border: 0; o
 .wheel::-webkit-scrollbar { display: none; }
 .wheel div { height: 44px; line-height: 44px; text-align: center; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; scroll-snap-align: center; }
 .wheel .pad { scroll-snap-align: none; }
-.wheel-unit { color: var(--muted); width: 32px; }
+.wheel-unit { color: var(--muted); width: 40px; }
+.wheels.count .time-col, .wheels.time .count-col { display: none; }
 .wheel-highlight { position: absolute; left: 10%; right: 10%; top: 88px; height: 44px; border-radius: 10px; background: rgba(255,255,255,.08); pointer-events: none; }

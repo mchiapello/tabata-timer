@@ -157,26 +157,36 @@ function timeStepper(get, set, step = 5, title = 'Time') {
 
 /* ---------- Wheel picker ---------- */
 const ITEM_H = 44;
-function fillWheel(box, max) {
+function fillWheel(box, max, min = 0, pad = 2) {
   box.replaceChildren();
   box.append(el('div', 'pad'), el('div', 'pad'));
-  for (let i = 0; i <= max; i++) box.append(el('div', null, String(i).padStart(2, '0')));
+  for (let i = min; i <= max; i++) box.append(el('div', null, String(i).padStart(pad, '0')));
   box.append(el('div', 'pad'), el('div', 'pad'));
 }
 const wheelValue = (box, max) => clampInt(box.scrollTop / ITEM_H, 0, max);
-let wheelCb = null;
-function openWheel(sec, title, cb) {
+let wheelCb = null, wheelMode = 'time';
+function prepWheel(title, cb, mode) {
   if (document.activeElement) document.activeElement.blur();
-  const wm = $('#wheel-min'), ws = $('#wheel-sec');
-  if (!wm.children.length) { fillWheel(wm, 99); fillWheel(ws, 59); }
+  if (!$('#wheel-min').children.length) { fillWheel($('#wheel-min'), 99); fillWheel($('#wheel-sec'), 59); fillWheel($('#wheel-count'), 99, 1, 1); }
   $('#wheel-title').textContent = title;
-  wheelCb = cb;
+  wheelCb = cb; wheelMode = mode;
+  $('.wheels').className = 'wheels ' + mode;
   $('#wheel-sheet').classList.remove('hidden');
-  wm.scrollTop = Math.floor(sec / 60) * ITEM_H;
-  ws.scrollTop = (sec % 60) * ITEM_H;
+}
+function openWheel(sec, title, cb) {
+  prepWheel(title, cb, 'time');
+  $('#wheel-min').scrollTop = Math.floor(sec / 60) * ITEM_H;
+  $('#wheel-sec').scrollTop = (sec % 60) * ITEM_H;
+}
+function openCountWheel(n, title, cb) {
+  prepWheel(title, cb, 'count');
+  $('#wheel-count').scrollTop = (n - 1) * ITEM_H;
 }
 function closeWheel(save) {
-  if (save && wheelCb) wheelCb(wheelValue($('#wheel-min'), 99) * 60 + wheelValue($('#wheel-sec'), 59));
+  if (save && wheelCb) {
+    if (wheelMode === 'count') wheelCb(wheelValue($('#wheel-count'), 98) + 1);
+    else wheelCb(wheelValue($('#wheel-min'), 99) * 60 + wheelValue($('#wheel-sec'), 59));
+  }
   wheelCb = null;
   $('#wheel-sheet').classList.add('hidden');
 }
@@ -184,23 +194,22 @@ $('#wheel-done').addEventListener('click', () => closeWheel(true));
 $('#wheel-cancel').addEventListener('click', () => closeWheel(false));
 document.querySelector('#wheel-sheet .sheet-backdrop').addEventListener('click', () => closeWheel(false));
 // Tap a number in a wheel to jump to it.
-['#wheel-min', '#wheel-sec'].forEach((id) => $(id).addEventListener('click', (e) => {
+['#wheel-min', '#wheel-sec', '#wheel-count'].forEach((id) => $(id).addEventListener('click', (e) => {
   const items = [...e.currentTarget.children];
   const i = items.indexOf(e.target) - 2;
   if (i >= 0 && !e.target.classList.contains('pad')) e.currentTarget.scrollTo({ top: i * ITEM_H, behavior: 'smooth' });
 }));
 
-function countStepper(get, set) {
+function countStepper(get, set, title = 'Repeat') {
   const wrap = el('div', 'stepper');
   const minus = el('button', null, '−'); minus.type = 'button';
   const plus = el('button', null, '+'); plus.type = 'button';
-  const input = el('input'); input.inputMode = 'numeric'; input.value = get();
-  const apply = (v) => { set(clampInt(v, 1, 99)); input.value = get(); updateTotal(); };
+  const val = el('button', 'tval cval', String(get())); val.type = 'button';
+  const apply = (v) => { set(clampInt(v, 1, 99)); val.textContent = get(); updateTotal(); };
   holdRepeat(minus, () => apply(get() - 1));
   holdRepeat(plus, () => apply(get() + 1));
-  input.addEventListener('focus', () => input.select());
-  input.addEventListener('change', () => apply(parseInt(input.value, 10) || 1));
-  wrap.append(minus, input, plus);
+  val.addEventListener('click', () => openCountWheel(get(), title, apply));
+  wrap.append(minus, val, plus);
   return wrap;
 }
 
@@ -244,7 +253,7 @@ function openEditor(id) {
   });
   document.querySelectorAll('#edit-form .count').forEach((d) => {
     const f = d.dataset.field;
-    d.replaceChildren(countStepper(() => draft[f], (v) => { draft[f] = v; }));
+    d.replaceChildren(countStepper(() => draft[f], (v) => { draft[f] = v; }, d.parentElement.querySelector('span').textContent));
   });
   renderIntervals();
   show('view-edit');
