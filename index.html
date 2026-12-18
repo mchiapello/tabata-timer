@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tabata">
+  <meta name="theme-color" content="#111418">
+  <title>Tabata Timer</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- LIST -->
+  <section id="view-list" class="view">
+    <header class="bar">
+      <h1>Workouts</h1>
+      <button id="btn-new" class="btn small">+ New</button>
+    </header>
+    <ul id="workout-list" class="cards"></ul>
+    <p class="foot muted">Tip: in Safari tap Share → Add to Home Screen.</p>
+  </section>
+
+  <!-- EDITOR -->
+  <section id="view-edit" class="view hidden">
+    <header class="bar">
+      <button id="btn-cancel" class="btn small ghost">Cancel</button>
+      <h1>Edit</h1>
+      <button id="btn-save" class="btn small">Save</button>
+    </header>
+    <form id="edit-form" class="form" autocomplete="off">
+      <label class="row">
+        <span>Name</span>
+        <input id="f-name" type="text" maxlength="40" required>
+      </label>
+
+      <h2>Start</h2>
+      <div class="row"><span>Get ready</span><div class="time" data-field="prep"></div></div>
+      <div class="row"><span>Warm-up</span><div class="time" data-field="warmup"></div></div>
+
+      <h2>Intervals <small class="muted">(one round)</small></h2>
+      <div id="intervals"></div>
+      <button type="button" id="btn-add-int" class="btn ghost full">+ Add interval</button>
+
+      <h2>Repeat</h2>
+      <div class="row"><span>Rounds per cycle</span><div class="count" data-field="rounds"></div></div>
+      <div class="row"><span>Cycles</span><div class="count" data-field="cycles"></div></div>
+      <div class="row"><span>Rest between cycles</span><div class="time" data-field="cycleRest"></div></div>
+      <label class="row check"><span>Skip last rest of each cycle</span><input id="f-skiplast" type="checkbox"></label>
+
+      <h2>Finish</h2>
+      <div class="row"><span>Cool-down</span><div class="time" data-field="cooldown"></div></div>
+
+      <div class="total">Total time <strong id="edit-total">0:00</strong></div>
+    </form>
+  </section>
+
+  <!-- TIMER -->
+  <section id="view-timer" class="view hidden">
+    <div class="timer-top">
+      <button id="btn-stop" class="btn small ghost">✕ Stop</button>
+      <div id="t-name" class="t-name"></div>
+      <button id="btn-sound" class="btn small ghost" aria-label="Sound">🔊</button>
+    </div>
+    <div class="timer-main">
+      <div id="t-phase" class="t-phase">Ready</div>
+      <div id="t-count" class="t-count">0:00</div>
+      <div id="t-meta" class="t-meta"></div>
+      <div class="t-totals">
+        <div><span class="muted">Elapsed</span><strong id="t-elapsed">0:00</strong></div>
+        <div><span class="muted">Left in training</span><strong id="t-left">0:00</strong></div>
+      </div>
+      <div class="progress"><div id="t-bar"></div></div>
+      <div id="t-next" class="t-next"></div>
+    </div>
+    <ol id="t-phases" class="phases"></ol>
+    <div class="controls">
+      <button id="btn-prev" class="btn ghost">⏮</button>
+      <button id="btn-play" class="btn big">Start</button>
+      <button id="btn-next" class="btn ghost">⏭</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
