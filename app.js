@@ -227,8 +227,9 @@ $('#btn-new').addEventListener('click', () => openEditor(null));
 /* ================= Sound ================= */
 let actx = null;
 function initAudio() {
-  // Play through the speaker even with the silent switch on (Safari 17+).
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ignore */ }
+  // 'ambient' mixes the beeps with other apps' audio (e.g. a music app) instead of
+  // stopping it or being silenced by it. Note: ambient audio follows the ring/silent switch.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* ignore */ }
   if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state === 'suspended') actx.resume();
   // Tiny silent buffer unlocks audio on iOS.
@@ -236,6 +237,7 @@ function initAudio() {
 }
 function beep(freq = 880, dur = 0.15, when = 0, vol = 0.9) {
   if (!soundOn || !actx) return;
+  if (actx.state !== 'running') actx.resume(); // recover after another app interrupted audio
   const t = actx.currentTime + when;
   const o = actx.createOscillator(); const g = actx.createGain();
   o.type = 'square'; o.frequency.value = freq;
@@ -261,7 +263,9 @@ async function lockScreen() {
   try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* ignore */ }
 }
 function unlockScreen() { if (wakeLock) { wakeLock.release(); wakeLock = null; } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && T && T.running) lockScreen(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && T && T.running) { lockScreen(); if (actx && actx.state !== 'running') actx.resume(); }
+});
 
 /* ================= Timer engine ================= */
 let T = null; // { w, phases, idx, endAt, remaining, running, lastSec, done, interval }
